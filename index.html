@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极简·文读 v14.6 | 零流量省钱版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        /* --- 基础设定 --- */
+        :root {
+            --color-h1: #1a1a1a;
+            --color-h2: #333333;
+            --color-text: #2d2d2d;
+            --color-accent: #1a1a1a; 
+            --color-quote-bg: rgba(0,0,0,0.03);
+            --color-border: #e2e2e2; 
+            --color-th-bg: rgba(0,0,0,0.03);
+        }
+
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background-color: #eef2f5;
+            color: #333;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* --- 长图容器 --- */
+        .long-card {
+            width: 600px;
+            min-height: 800px; 
+            height: auto;      
+            background-color: #fff;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* 纸张纹理 */
+        .texture-paper {
+            background-color: #fdfbf7;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d1d1d1' fill-opacity='0.1'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z'/%3E%3C/g%3E%3C/svg%3E");
+            background-repeat: repeat; 
+        }
+        
+        .theme-dark { 
+            background-color: #18181b; 
+            --color-quote-bg: rgba(255,255,255,0.05);
+            --color-border: #444; 
+            --color-th-bg: rgba(255,255,255,0.05);
+        }
+        .theme-dark .footer-line { border-top: 1px solid rgba(255,255,255,0.1); }
+
+        .preview-wrapper {
+            width: 600px;
+            margin: 0 auto 50px auto;
+            transform: scale(0.8);
+            transform-origin: top center;
+        }
+
+        /* --- 布局 --- */
+        .card-header {
+            padding: 60px 50px 30px 50px;
+            flex-shrink: 0;
+        }
+        .card-title {
+            font-size: 2.6rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 10px;
+            color: var(--color-h1); 
+        }
+
+        .card-content-box {
+            flex: 1;
+            padding: 10px 50px 50px 50px;
+            font-size: 1.35rem;
+            line-height: 1.85;
+            text-align: justify;
+            font-weight: 300;
+            color: var(--color-text);
+        }
+
+        .card-footer {
+            height: 100px;
+            padding: 0 50px;
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            font-size: 0.8rem; 
+            opacity: 0.7; 
+            background-color: inherit; 
+            position: relative;
+            margin-top: auto; 
+            color: var(--color-text);
+        }
+        .footer-line {
+            position: absolute; top: 0; left: 50px; right: 50px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        /* --- Markdown 样式 --- */
+        .card-content-box p { margin-bottom: 1.2em; }
+        .card-content-box h1 { font-size: 1.6em; font-weight: 700; margin: 1.2em 0 0.8em 0; line-height: 1.3; color: var(--color-h1); }
+        .card-content-box h2 { font-size: 1.4em; font-weight: 700; margin: 1.2em 0 0.6em 0; color: var(--color-h2); }
+        
+        .card-content-box ul, .card-content-box ol { margin-bottom: 1.2em; padding-left: 1.5em; }
+        .card-content-box ul { list-style-type: disc; }
+        .card-content-box ol { list-style-type: decimal; }
+        .card-content-box li::marker { color: var(--color-accent); font-weight: bold; }
+        .card-content-box li { margin-bottom: 0.5em; padding-left: 0.2em; }
+
+        .card-content-box blockquote { 
+            border-left: 4px solid var(--color-accent); 
+            margin: 1.5em 0; 
+            font-style: italic; 
+            background: var(--color-quote-bg);
+            padding: 15px;
+            border-radius: 4px;
+            color: var(--color-text);
+            opacity: 0.85;
+        }
+        
+        .card-content-box img {
+            width: 100%;
+            height: auto;
+            border-radius: 6px;
+            margin: 2em 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .card-content-box table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5em 0;
+            font-size: 0.9em;
+        }
+        .card-content-box th, .card-content-box td {
+            border: 1px solid var(--color-border);
+            padding: 12px 15px;
+            text-align: left;
+            color: var(--color-text);
+        }
+        .card-content-box th {
+            background-color: var(--color-th-bg);
+            font-weight: 700;
+            color: var(--color-h2);
+        }
+
+        /* --- 颜色方案按钮 --- */
+        .color-btn {
+            width: 100%;
+            height: 35px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .color-btn:hover { transform: scale(1.02); }
+        .color-btn.active { border: 2px solid #000; transform: scale(0.98); }
+        
+    </style>
+</head>
+<body>
+
+    <div class="w-[400px] bg-white border-r border-gray-200 flex flex-col z-20 shadow-xl flex-shrink-0">
+        <div class="p-6 border-b bg-gray-50">
+            <h1 class="text-2xl font-bold tracking-wider text-gray-800">极简·文读 <span class="text-xs bg-green-600 text-white px-1 rounded">v14.6</span></h1>
+            <p class="text-xs text-gray-400 mt-1">支持粘贴图片 | 0流量零费用</p>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+            <div>
+                <label class="text-xs font-bold text-gray-400 uppercase">Title</label>
+                <input type="text" id="inputTitle" class="w-full p-3 bg-gray-50 border rounded mt-2 outline-none font-bold" placeholder="标题">
+            </div>
+            <div>
+                <div class="flex justify-between items-center">
+                    <label class="text-xs font-bold text-gray-400 uppercase">Content</label>
+                    <button onclick="document.getElementById('imgInput').click()" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded text-gray-600 transition cursor-pointer">
+                        + 插入图片
+                    </button>
+                    <input type="file" id="imgInput" accept="image/*" class="hidden" onchange="handleImageUpload(this)">
+                </div>
+                <textarea id="inputText" class="w-full h-96 p-3 bg-gray-50 border rounded mt-2 outline-none font-mono text-sm resize-none" placeholder="支持 Ctrl+V 粘贴图片..."></textarea>
+            </div>
+            <div>
+                <label class="text-xs font-bold text-gray-400 uppercase">Footer</label>
+                <input type="text" id="inputAuthor" class="w-full p-3 bg-gray-50 border rounded mt-2 outline-none" value="@Gemini Reader">
+            </div>
+            
+            <div>
+                <label class="text-xs font-bold text-gray-400 uppercase mb-2 block">配色方案 (双模)</label>
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="setPalette('ink', this)" class="color-btn active bg-[#2d2d2d] text-white text-xs" title="墨黑 / 钛白">墨</button>
+                    <button onclick="setPalette('indigo', this)" class="color-btn bg-[#324b5c] text-white text-xs" title="黛蓝 / 冰蓝">黛</button>
+                    <button onclick="setPalette('forest', this)" class="color-btn bg-[#3d5a4b] text-white text-xs" title="竹青 / 嫩绿">竹</button>
+                    <button onclick="setPalette('rust', this)" class="color-btn bg-[#8a3a3a] text-white text-xs" title="丹砂 / 绯红">丹</button>
+                </div>
+            </div>
+
+            <div>
+                <label class="text-xs font-bold text-gray-400 uppercase mb-2 block">背景模式</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setTheme('paper')" class="py-2 border rounded bg-[#fdfbf7] text-xs hover:bg-gray-100">米白</button>
+                    <button onclick="setTheme('white')" class="py-2 border rounded bg-white text-xs hover:bg-gray-50">纯白</button>
+                    <button onclick="setTheme('dark')" class="py-2 border rounded bg-[#18181b] text-white text-xs hover:opacity-80">暗黑</button>
+                </div>
+            </div>
+        </div>
+        <div class="p-6 border-t bg-gray-50">
+            <button onclick="generateLongImage()" id="runBtn" class="w-full bg-gray-900 text-white py-3 rounded shadow hover:bg-black transition mb-3">刷新预览</button>
+            <button onclick="downloadImage()" class="w-full bg-white border text-gray-700 py-3 rounded hover:bg-gray-100 transition">下载长图</button>
+        </div>
+    </div>
+
+    <div class="flex-1 bg-gray-200/90 relative flex flex-col overflow-hidden">
+        <div class="flex-1 overflow-y-auto p-12 no-scrollbar" id="scrollContainer">
+            <div id="previewArea"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentTheme = 'paper';
+        let currentPalette = 'ink';
+
+        const palettes = {
+            'ink': { 
+                light: { h1: '#1a1a1a', h2: '#333333', text: '#2d2d2d', accent: '#1a1a1a' },
+                dark:  { h1: '#ffffff', h2: '#e4e4e7', text: '#d4d4d8', accent: '#a1a1aa' }
+            },
+            'indigo': { 
+                light: { h1: '#2c3e50', h2: '#34495e', text: '#2c3e50', accent: '#3498db' },
+                dark:  { h1: '#a5d8ff', h2: '#74c0fc', text: '#d0ebff', accent: '#4dabf7' } 
+            },
+            'forest': { 
+                light: { h1: '#1e392a', h2: '#2d4a3e', text: '#1e392a', accent: '#27ae60' },
+                dark:  { h1: '#b2f2bb', h2: '#8ce99a', text: '#d3f9d8', accent: '#69db7c' }
+            },
+            'rust': { 
+                light: { h1: '#7f2a2a', h2: '#9e3a3a', text: '#4a2c2c', accent: '#c0392b' },
+                dark:  { h1: '#ffc9c9', h2: '#ffa8a8', text: '#ffe3e3', accent: '#ff8787' }
+            }
+        };
+
+        window.onload = () => {
+            document.getElementById('inputTitle').value = "零流量省钱模式";
+            document.getElementById('inputText').value = `这是一个**绝对不会消耗你图床流量**的版本。
+
+### 怎么做？(How to)
+
+1. **不要**粘贴 http 链接。
+2. 直接**截图**，然后在左侧输入框里按 \`Ctrl + V\`。
+3. 或者点击上方的“+ 插入图片”按钮。
+
+这样生成的图片是**本地数据 (Blob)**，完全不走网络，既快又安全，还免费。
+
+![示例本地图片](https://images.unsplash.com/photo-1457369804613-52c61a468e7d?q=80&w=1000&auto=format&fit=crop)
+*(注：上面这张是演示用的网络图，你自己在输入框粘贴的图将是本地图)*
+
+> "省下的就是赚到的。"
+`;
+            setupPasteHandler();
+            generateLongImage();
+        };
+
+        function setTheme(t) { 
+            currentTheme = t;
+            setPalette(currentPalette, document.querySelector(`.color-btn[onclick*="'${currentPalette}'"]`));
+        }
+
+        function setPalette(p, btn) {
+            currentPalette = p;
+            if(btn) {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+            const mode = currentTheme === 'dark' ? 'dark' : 'light';
+            const colors = palettes[p][mode];
+            const root = document.documentElement;
+            root.style.setProperty('--color-h1', colors.h1);
+            root.style.setProperty('--color-h2', colors.h2);
+            root.style.setProperty('--color-text', colors.text);
+            root.style.setProperty('--color-accent', colors.accent);
+            generateLongImage(); 
+        }
+
+        function handleImageUpload(input) {
+            if (input.files && input.files[0]) {
+                const url = URL.createObjectURL(input.files[0]);
+                insertAtCursor(`\n![Img](${url})\n`);
+            }
+            input.value = '';
+        }
+
+        // --- v14.6 新增：剪贴板粘贴图片支持 ---
+        function setupPasteHandler() {
+            const textarea = document.getElementById('inputText');
+            textarea.addEventListener('paste', (e) => {
+                if (e.clipboardData && e.clipboardData.items) {
+                    for (let i = 0; i < e.clipboardData.items.length; i++) {
+                        const item = e.clipboardData.items[i];
+                        if (item.type.indexOf("image") !== -1) {
+                            e.preventDefault(); // 阻止默认粘贴行为
+                            const file = item.getAsFile();
+                            const url = URL.createObjectURL(file);
+                            insertAtCursor(`\n![PasteImg](${url})\n`);
+                            return; // 粘贴了图片就停止，不再粘贴文本（如果有的话）
+                        }
+                    }
+                }
+            });
+        }
+
+        function insertAtCursor(text) {
+            const ta = document.getElementById('inputText');
+            const pos = ta.selectionStart;
+            ta.value = ta.value.substring(0, pos) + text + ta.value.substring(ta.selectionEnd);
+            ta.focus();
+            generateLongImage();
+        }
+
+        function getFormattedDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hour = String(now.getHours()).padStart(2, '0');
+            const minute = String(now.getMinutes()).padStart(2, '0');
+            return `${year}.${month}.${day} ${hour}:${minute}`;
+        }
+
+        function generateLongImage() {
+            const title = document.getElementById('inputTitle').value;
+            const text = document.getElementById('inputText').value;
+            const author = document.getElementById('inputAuthor').value;
+            const previewArea = document.getElementById('previewArea');
+            const currentTime = getFormattedDate(); 
+
+            const card = document.createElement('div');
+            const themeClass = currentTheme === 'dark' ? 'theme-dark' : (currentTheme === 'paper' ? 'texture-paper' : '');
+            card.className = `long-card ${themeClass}`;
+
+            const titleHtml = marked.parseInline(title || "");
+            const contentHtml = marked.parse(text || "");
+
+            card.innerHTML = `
+                <div class="card-header">
+                    <div class="card-title text-main">${titleHtml}</div>
+                </div>
+                <div class="card-content-box text-main">
+                    ${contentHtml}
+                </div>
+                <div class="card-footer">
+                    <div class="footer-line"></div>
+                    <span class="text-sub">${author}</span>
+                    <span class="text-sub" style="font-family: sans-serif; letter-spacing: 1px; font-size: 0.75rem;">${currentTime}</span>
+                </div>
+            `;
+
+            previewArea.innerHTML = '';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'preview-wrapper';
+            wrapper.appendChild(card);
+            previewArea.appendChild(wrapper);
+        }
+
+        async function convertImagesToBase64(container) {
+            const imgs = container.querySelectorAll('img');
+            const proxyBase = 'https://images.weserv.nl/?url=';
+
+            for (const img of imgs) {
+                // 1. 核心省钱逻辑：如果是本地图片(blob/data)，直接跳过代理，完全不消耗网络流量
+                if (img.src.startsWith('data:') || img.src.startsWith('blob:')) continue;
+
+                // 2. 只有网络图片才走代理
+                try {
+                    let targetUrl = img.src.replace(/^https?:\/\//, '');
+                    let fetchUrl = `${proxyBase}${targetUrl}&output=png`; 
+
+                    const response = await fetch(fetchUrl);
+                    const blob = await response.blob();
+                    const base64 = await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.readAsDataURL(blob);
+                    });
+                    img.src = base64;
+                } catch (e) {
+                    console.warn("Proxy fetch failed:", e);
+                }
+            }
+        }
+
+        async function downloadImage() {
+            const card = document.querySelector('.long-card');
+            if (!card) return;
+
+            const btn = document.querySelector('button[onclick="downloadImage()"]');
+            const originalText = btn.innerText;
+            btn.innerText = "转码中...";
+            btn.disabled = true;
+
+            const wrapper = document.querySelector('.preview-wrapper');
+            const originalTransform = wrapper.style.transform;
+            const originalMargin = wrapper.style.margin;
+            
+            wrapper.style.transform = 'none';
+            wrapper.style.margin = '0';
+
+            await convertImagesToBase64(card);
+            
+            const imgs = card.querySelectorAll('img');
+            await Promise.all(Array.from(imgs).map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+            }));
+
+            try {
+                btn.innerText = "渲染中...";
+                const canvas = await html2canvas(card, {
+                    scale: 2, 
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: null, 
+                    windowWidth: card.scrollWidth,
+                    windowHeight: card.scrollHeight
+                });
+
+                const link = document.createElement('a');
+                link.download = `Gemini_Card_${new Date().getTime()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (e) {
+                console.error(e);
+                alert("生成失败");
+            } finally {
+                wrapper.style.transform = originalTransform;
+                wrapper.style.margin = originalMargin;
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
